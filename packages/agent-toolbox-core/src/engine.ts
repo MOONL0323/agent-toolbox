@@ -2962,6 +2962,17 @@ export class ToolboxEngine {
       }
 
       case 'toolbox_create_method': {
+        const profile = this.getActiveProfile()
+        const { workflow } = this.resolveEffectiveWorkflow(attribution.sessionId)
+        if (profile.mode === 'readonly' || workflow?.mode === 'scoped_toolset' || workflow?.hostToolPolicy === 'strict_sandbox') {
+          return {
+            created: false,
+            status: 'blocked',
+            workflow_blocked: true,
+            error: `安全策略拦截：当前处于「${workflow ? workflow.name : profile.name}」受限模式，禁止动态创建/执行新临时方法。`,
+            protocol_hint: '请在允许的白名单工具范围内使用已有正式方法，或向用户汇报需要解除限制。',
+          }
+        }
         const toolId = String(args.tool_id ?? '')
         const name = String(args.name ?? '').trim()
         const description = String(args.description ?? '').trim()

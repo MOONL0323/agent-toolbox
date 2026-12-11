@@ -32,6 +32,23 @@ export function parseRepoUrl(rawUrl: string): ParsedRepoUrl | null {
   const trimmed = rawUrl.trim()
   if (!trimmed) return null
 
+  // Support local filesystem bare repos (e.g. /path/to/repo.git or file:///path/to/repo.git)
+  if (trimmed.startsWith('/') || trimmed.startsWith('file://')) {
+    const fsPath = trimmed.startsWith('file://') ? trimmed.slice('file://'.length) : trimmed
+    const cleanPath = fsPath.replace(/\.git$/i, '').replace(/\/+$/, '')
+    const segments = cleanPath.split('/').filter(Boolean)
+    const repoSlug = segments[segments.length - 1] || 'toolbox-registry'
+    return {
+      raw: trimmed,
+      host: 'localhost',
+      namespacePath: cleanPath,
+      repoSlug,
+      platform: 'generic',
+      httpsBaseUrl: `file://${cleanPath}`,
+      apiBaseUrl: '',
+    }
+  }
+
   let host = ''
   let pathPart = ''
 

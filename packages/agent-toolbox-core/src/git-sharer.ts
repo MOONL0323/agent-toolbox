@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { parseRepoUrl } from './git-scanner.js'
 import { checkStaticRedlines } from './sandbox.js'
 import { redactConfigForExport, scanTextForSecrets, stripLocalPaths, type SecretFinding } from './security.js'
+import { resolveDefaultToolboxDir } from './store.js'
 import type {
   MatchedGitToolInfo,
   PersistedToolboxState,
@@ -334,15 +334,20 @@ export async function pushAndOpenMr(params: {
     return { status: 'failed', error: `无法解析目标仓库地址: ${repoUrl}` }
   }
 
-  if (params.dryRun) {
-    const fallbackUrl =
-      parsed.platform === 'gitlab'
-        ? `${parsed.httpsBaseUrl}/${parsed.namespacePath}/-/merge_requests/new?merge_request[source_branch]=${encodeURIComponent(bundle.branchName)}&merge_request[target_branch]=${encodeURIComponent(baseBranch)}`
-        : `${parsed.httpsBaseUrl}/${parsed.namespacePath}/compare/${encodeURIComponent(baseBranch)}...${encodeURIComponent(bundle.branchName)}?expand=1&title=${encodeURIComponent(bundle.mrTitle)}`
-    return { status: 'created', mrUrl: fallbackUrl }
+  const buildFallbackMrUrl = () => {
+    if (parsed.httpsBaseUrl.startsWith('file://')) {
+      return `${parsed.httpsBaseUrl}#branch=${encodeURIComponent(bundle.branchName)}`
+    }
+    return parsed.platform === 'gitlab'
+      ? `${parsed.httpsBaseUrl}/${parsed.namespacePath}/-/merge_requests/new?merge_request[source_branch]=${encodeURIComponent(bundle.branchName)}&merge_request[target_branch]=${encodeURIComponent(baseBranch)}`
+      : `${parsed.httpsBaseUrl}/${parsed.namespacePath}/compare/${encodeURIComponent(baseBranch)}...${encodeURIComponent(bundle.branchName)}?expand=1&title=${encodeURIComponent(bundle.mrTitle)}`
   }
 
-  const cacheRoot = params.cacheRootDir ?? join(homedir(), '.agent-toolbox', 'registry-cache')
+  if (params.dryRun) {
+    return { status: 'created', mrUrl: buildFallbackMrUrl() }
+  }
+
+  const cacheRoot = params.cacheRootDir ?? join(resolveDefaultToolboxDir(), 'registry-cache')
   mkdirSync(cacheRoot, { recursive: true })
   const repoDir = join(cacheRoot, createHash('sha256').update(repoUrl).digest('hex').slice(0, 12))
   const env = buildGitEnv(matchedGitTool)
@@ -461,10 +466,7 @@ export async function pushAndOpenMr(params: {
     }
 
     if (!mrUrl) {
-      mrUrl =
-        parsed.platform === 'gitlab'
-          ? `${parsed.httpsBaseUrl}/${parsed.namespacePath}/-/merge_requests/new?merge_request[source_branch]=${encodeURIComponent(bundle.branchName)}&merge_request[target_branch]=${encodeURIComponent(baseBranch)}`
-          : `${parsed.httpsBaseUrl}/${parsed.namespacePath}/compare/${encodeURIComponent(baseBranch)}...${encodeURIComponent(bundle.branchName)}?expand=1&title=${encodeURIComponent(bundle.mrTitle)}`
+      mrUrl = buildFallbackMrUrl()
     }
 
     return { status: branchExistedRemotely ? 'updated' : 'created', mrUrl }
@@ -479,7 +481,7 @@ export async function fetchRegistryRepo(params: {
   matchedGitTool?: MatchedGitToolInfo
   cacheRootDir?: string
 }): Promise<string> {
-  const cacheRoot = params.cacheRootDir ?? join(homedir(), '.agent-toolbox', 'registry-cache')
+  const cacheRoot = params.cacheRootDir ?? join(resolveDefaultToolboxDir(), 'registry-cache')
   mkdirSync(cacheRoot, { recursive: true })
   const repoDir = join(cacheRoot, createHash('sha256').update(params.repoUrl).digest('hex').slice(0, 12))
   const env = params.matchedGitTool
