@@ -24,14 +24,28 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const port = Number(process.env.AGENT_TOOLBOX_PORT || 38420)
 const host = '127.0.0.1'
 const sessionToken = randomBytes(24).toString('hex')
+const MAX_BODY_BYTES = Number(process.env.AGENT_TOOLBOX_MAX_BODY_BYTES || 1024 * 1024)
 
 const engine = new ToolboxEngine()
 
 function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolveBody, reject) => {
     const chunks: Buffer[] = []
-    req.on('data', (c: Buffer) => chunks.push(c))
+    let total = 0
+    let aborted = false
+    req.on('data', (c: Buffer) => {
+      if (aborted) return
+      total += c.length
+      if (total > MAX_BODY_BYTES) {
+        aborted = true
+        reject(new Error(`Request body exceeds ${MAX_BODY_BYTES} bytes`))
+        chunks.length = 0
+        return
+      }
+      chunks.push(c)
+    })
     req.on('end', () => {
+      if (aborted) return
       const raw = Buffer.concat(chunks).toString('utf8').trim()
       if (!raw) return resolveBody({})
       try {
@@ -282,7 +296,9 @@ const server = createServer(async (req, res) => {
 
     sendJson(res, 404, { ok: false, error: 'Not found' })
   } catch (err) {
-    sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : String(err) })
+    const message = err instanceof Error ? err.message : String(err)
+    if (res.headersSent || res.writableEnded) return
+    sendJson(res, message.startsWith('Request body exceeds') ? 413 : 400, { ok: false, error: message })
   }
 })
 

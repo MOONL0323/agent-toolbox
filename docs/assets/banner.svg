@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Agent Toolbox">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/><stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" rx="24" fill="url(#bg)"/>
+  <g opacity="0.10" stroke="#93c5fd" stroke-width="1">
+    <line x1="0" y1="0" x2="-160" y2="300"/><line x1="52" y1="0" x2="-108" y2="300"/><line x1="104" y1="0" x2="-56" y2="300"/><line x1="156" y1="0" x2="-4" y2="300"/><line x1="208" y1="0" x2="48" y2="300"/><line x1="260" y1="0" x2="100" y2="300"/><line x1="312" y1="0" x2="152" y2="300"/><line x1="364" y1="0" x2="204" y2="300"/><line x1="416" y1="0" x2="256" y2="300"/><line x1="468" y1="0" x2="308" y2="300"/><line x1="520" y1="0" x2="360" y2="300"/><line x1="572" y1="0" x2="412" y2="300"/><line x1="624" y1="0" x2="464" y2="300"/><line x1="676" y1="0" x2="516" y2="300"/><line x1="728" y1="0" x2="568" y2="300"/><line x1="780" y1="0" x2="620" y2="300"/><line x1="832" y1="0" x2="672" y2="300"/><line x1="884" y1="0" x2="724" y2="300"/><line x1="936" y1="0" x2="776" y2="300"/><line x1="988" y1="0" x2="828" y2="300"/><line x1="1040" y1="0" x2="880" y2="300"/><line x1="1092" y1="0" x2="932" y2="300"/><line x1="1144" y1="0" x2="984" y2="300"/><line x1="1196" y1="0" x2="1036" y2="300"/>
+  </g>
+  <g transform="translate(90,86)">
+    <rect x="0" y="22" width="128" height="96" rx="16" fill="none" stroke="url(#acc)" stroke-width="8"/>
+    <path d="M38 22 v-14 a10 10 0 0 1 10 -10 h32 a10 10 0 0 1 10 10 v14" fill="none" stroke="url(#acc)" stroke-width="8"/>
+    <line x1="0" y1="62" x2="128" y2="62" stroke="url(#acc)" stroke-width="8"/>
+    <rect x="52" y="52" width="24" height="20" rx="4" fill="#a78bfa"/>
+  </g>
+  <text x="270" y="140" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="64" font-weight="800" fill="#f8fafc">Agent Toolbox</text>
+  <text x="272" y="190" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="28" fill="#cbd5e1">One governed toolbox for every AI agent.</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="18" fill="#93c5fd">
+    <text x="272" y="236">discover · orchestrate · observe · self-evolve  |  any MCP client</text>
+  </g>
+</svg>

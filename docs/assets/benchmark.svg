@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="594" viewBox="0 0 1200 594" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" role="img" aria-label="Agent Toolbox A/B benchmark">
+  <rect width="1200" height="594" rx="18" fill="#ffffff" stroke="#e2e8f0"/>
+  <text x="40" y="48" font-size="24" font-weight="800" fill="#0f172a">Measured A/B: without vs. with Agent Toolbox</text>
+  <rect x="430" y="62" width="14" height="14" rx="3" fill="#cbd5e1"/><text x="452" y="74" font-size="14" fill="#475569">Without (baseline)</text>
+  <rect x="600" y="62" width="14" height="14" rx="3" fill="#2563eb"/><text x="622" y="74" font-size="14" fill="#475569">With Agent Toolbox</text>
+  
+  <text x="412" y="122" text-anchor="end" font-size="16" fill="#334155">Tool-schema tokens / turn (25 tools)</text>
+  <rect x="430" y="102" width="560" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="1000" y="116" font-size="13" fill="#64748b">4,780 tokens</text>
+  <rect x="430" y="124" width="151.0" height="18" rx="4" fill="#2563eb"/>
+  <text x="591.0125523012553" y="138" font-size="13" fill="#1d4ed8" font-weight="700">1,289 tokens  ·  -73.0%</text>
+  <text x="412" y="186" text-anchor="end" font-size="16" fill="#334155">LLM context payload (gh+rclone+colab+40KB log)</text>
+  <rect x="430" y="166" width="560" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="1000" y="180" font-size="13" fill="#64748b">11,944 tokens</text>
+  <rect x="430" y="188" width="60.6" height="18" rx="4" fill="#2563eb"/>
+  <text x="500.57602143335566" y="202" font-size="13" fill="#1d4ed8" font-weight="700">1,292 tokens  ·  -89.2%</text>
+  <text x="412" y="250" text-anchor="end" font-size="16" fill="#334155">LLM round-trips for a 4-step chain</text>
+  <rect x="430" y="230" width="560" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="1000" y="244" font-size="13" fill="#64748b">4 round-trips</text>
+  <rect x="430" y="252" width="140.0" height="18" rx="4" fill="#2563eb"/>
+  <text x="580" y="266" font-size="13" fill="#1d4ed8" font-weight="700">1 round-trips  ·  -75%</text>
+  <text x="412" y="314" text-anchor="end" font-size="16" fill="#334155">Code tokens re-emitted for a repeat task</text>
+  <rect x="430" y="294" width="560" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="1000" y="308" font-size="13" fill="#64748b">1,329 tokens</text>
+  <rect x="430" y="316" width="112.1" height="18" rx="4" fill="#2563eb"/>
+  <text x="552.084273890143" y="330" font-size="13" fill="#1d4ed8" font-weight="700">266 tokens  ·  -80.0%</text>
+  <text x="412" y="378" text-anchor="end" font-size="16" fill="#334155">Warm execution latency of a reused method</text>
+  <rect x="430" y="358" width="560" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="1000" y="372" font-size="13" fill="#64748b">51.8 ms</text>
+  <rect x="430" y="380" width="67.0" height="18" rx="4" fill="#2563eb"/>
+  <text x="507.02702702702703" y="394" font-size="13" fill="#1d4ed8" font-weight="700">6.2 ms  ·  8.4x faster</text>
+  <text x="412" y="442" text-anchor="end" font-size="16" fill="#334155">Concurrent deploy collisions</text>
+  <rect x="430" y="422" width="560" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="1000" y="436" font-size="13" fill="#64748b">100 %</text>
+  <rect x="430" y="444" width="3.0" height="18" rx="4" fill="#2563eb"/>
+  <text x="443" y="458" font-size="13" fill="#1d4ed8" font-weight="700">0 %  ·  100% → 0%</text>
+  <text x="412" y="506" text-anchor="end" font-size="16" fill="#334155">Git merge conflicts on shared methods</text>
+  <rect x="430" y="486" width="560" height="18" rx="4" fill="#cbd5e1"/>
+  <text x="1000" y="500" font-size="13" fill="#64748b">100 %</text>
+  <rect x="430" y="508" width="3.0" height="18" rx="4" fill="#2563eb"/>
+  <text x="443" y="522" font-size="13" fill="#1d4ed8" font-weight="700">0 %  ·  100% → 0%</text>
+  <text x="40" y="576" font-size="12" fill="#94a3b8">Lower is better. Reproducible local benchmark, raw telemetry in docs/BENCHMARKS.md. Wrapper overhead is disclosed there (+6.6 ms on a trivial CLI call).</text>
+</svg>
