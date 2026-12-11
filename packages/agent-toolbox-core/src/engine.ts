@@ -11,6 +11,7 @@ import {
 } from './git-scanner.js'
 import {
   buildShareBundle,
+  fetchRegistryRepo,
   pushAndOpenMr,
   reconcileRegistryDirectory,
   type SharePayloadBundle,
@@ -1460,18 +1461,26 @@ export class ToolboxEngine {
     }
 
     if (methodName === 'pull_registry_updates') {
-      const dir = typeof args.localRegistryDir === 'string' && args.localRegistryDir.trim() ? args.localRegistryDir.trim() : ''
+      let dir = typeof args.localRegistryDir === 'string' && args.localRegistryDir.trim() ? args.localRegistryDir.trim() : ''
       if (!dir) {
-        return {
-          ok: false,
-          message: '请传入已拉取的本地中央仓目录 localRegistryDir，或在「经验共享中心」界面点击同步。',
+        const target =
+          this.state.shareTargets.find((t) => t.id === this.state.sharePolicy.activeTargetId) ?? this.state.shareTargets[0]
+        if (!target) {
+          throw new Error('尚未配置共享目标仓库，请先在经验共享中心添加目标仓库地址。')
         }
+        onProgress(`拉取远端共享仓 ${target.repoUrl} (${target.baseBranch})`, 35)
+        const { matchedTools } = matchGitToolsForRepo(target.repoUrl, this.state.instances, this.state.templates)
+        dir = await fetchRegistryRepo({
+          repoUrl: target.repoUrl,
+          baseBranch: target.baseBranch,
+          matchedGitTool: matchedTools[0],
+        })
       }
-      onProgress('增量合并团队共享仓工具与方法', 65)
+      onProgress('增量合并团队共享仓工具与方法', 75)
       const res = this.pullFromRegistryDirectory(dir)
-      onLog('info', `Pulled updates: +${res.toolsAdded} tools, +${res.methodsAdded} methods, +${res.sdksAdded} sdk helpers`)
+      onLog('info', `Pulled updates from ${dir}: +${res.toolsAdded} tools, +${res.methodsAdded} methods, +${res.sdksAdded} sdk helpers`)
       onProgress('团队经验同步完成', 100)
-      return res
+      return { registryDir: dir, ...res }
     }
 
     if (methodName === 'list_share_history') {
@@ -2089,21 +2098,45 @@ export class ToolboxEngine {
       this.emit({ type: 'approval_requested', run: structuredClone(run) })
 
       const decision = await new Promise<ApprovalDecision>((resolve, reject) => {
-        const onAbort = () => {
+        let pollTimer: ReturnType<typeof setInterval> | null = null
+        const cleanupWait = () => {
+          if (pollTimer) {
+            clearInterval(pollTimer)
+            pollTimer = null
+          }
+          options.signal?.removeEventListener('abort', onAbort)
           this.pendingApprovals.delete(runId)
+        }
+        const onAbort = () => {
+          cleanupWait()
           reject(new Error('调用在等待审批期间被取消'))
         }
         options.signal?.addEventListener('abort', onAbort, { once: true })
         this.pendingApprovals.set(runId, {
           resolve: (dec) => {
-            options.signal?.removeEventListener('abort', onAbort)
+            cleanupWait()
             resolve(dec)
           },
           reject: (err) => {
-            options.signal?.removeEventListener('abort', onAbort)
+            cleanupWait()
             reject(err)
           },
         })
+        // Cross-process approval bridge: poll state.json when another process (e.g. standalone Web UI) resolves approval
+        if (this.store) {
+          pollTimer = setInterval(() => {
+            if (!this.store?.hasExternalChanges()) return
+            const disk = this.store.load()
+            const extDecision = disk.approvalDecisions?.[runId]
+            if (extDecision) {
+              cleanupWait()
+              if (this.state.approvalDecisions) delete this.state.approvalDecisions[runId]
+              if (disk.approvalDecisions) delete disk.approvalDecisions[runId]
+              this.store.save(disk)
+              resolve(extDecision)
+            }
+          }, 400)
+        }
       }).catch((err: unknown) => {
         run.status = 'cancelled'
         run.error = err instanceof Error ? err.message : String(err)
@@ -2280,13 +2313,17 @@ export class ToolboxEngine {
             updateRun()
           },
           callTool: async (childToolId, childMethod, childArgs) => {
+            const childInst = this.state.instances.find((i) => i.id === childToolId)
+            const { workflow: childWf } = this.resolveEffectiveWorkflow(attribution.sessionId)
+            if (childInst && !childInst.isSystem && !this.isInstanceAllowedByWorkflow(childInst, childWf)) {
+              throw new Error(`工作流白名单拦截：禁止嵌套调用圈外工具 ${childToolId}`)
+            }
             const child = await this.invoke({
               instanceId: childToolId,
               methodName: childMethod,
               args: childArgs,
               attribution: { ...attribution, parentCallId: runId, rootCallId: attribution.rootCallId ?? runId },
               signal: controller.signal,
-              bypassApproval: true,
             })
             if (child.status !== 'succeeded') throw new Error(child.error || child.status)
             return child.output
@@ -2414,9 +2451,6 @@ export class ToolboxEngine {
   }
 
   resolveApproval(runId: string, decision: ApprovalDecision): boolean {
-    const pending = this.pendingApprovals.get(runId)
-    if (!pending) return false
-    this.pendingApprovals.delete(runId)
     const fallbackUser = (() => {
       try {
         return userInfo().username
@@ -2428,13 +2462,31 @@ export class ToolboxEngine {
       ...decision,
       approvedBy: decision.approvedBy || fallbackUser,
     }
+    const pending = this.pendingApprovals.get(runId)
+    if (pending) {
+      this.pendingApprovals.delete(runId)
+      this.store?.appendAudit({
+        action: enriched.approved ? 'approval_granted' : 'approval_rejected',
+        runId,
+        approvedBy: enriched.approvedBy,
+        reason: enriched.reason,
+      })
+      pending.resolve(enriched)
+      return true
+    }
+    // Cross-process fallback: persist decision to state.json so the owning MCP/DSH process picks it up!
+    this.syncFromDiskIfChanged()
+    const run = this.state.runs.find((r) => r.runId === runId && r.status === 'awaiting_approval')
+    if (!run) return false
+    this.state.approvalDecisions = { ...(this.state.approvalDecisions ?? {}), [runId]: enriched }
     this.store?.appendAudit({
       action: enriched.approved ? 'approval_granted' : 'approval_rejected',
       runId,
       approvedBy: enriched.approvedBy,
       reason: enriched.reason,
+      crossProcess: true,
     })
-    pending.resolve(enriched)
+    this.notifySnapshot()
     return true
   }
 

@@ -434,6 +434,30 @@ export async function pushAndOpenMr(params: {
         const data = (await resp.json()) as { web_url?: string }
         mrUrl = data.web_url
       }
+    } else if (!token && parsed.platform === 'github') {
+      // Fallback: leverage locally authenticated `gh` CLI when GITHUB_TOKEN env var is not exported
+      try {
+        const ghArgs = [
+          'pr',
+          'create',
+          '--repo',
+          parsed.namespacePath,
+          '--base',
+          baseBranch,
+          '--head',
+          bundle.branchName,
+          '--title',
+          bundle.mrTitle.replace(/^Draft:\s*/i, ''),
+          '--body',
+          bundle.mrBody,
+        ]
+        if (mrState === 'draft') ghArgs.push('--draft')
+        const ghRes = await execFileAsync('gh', ghArgs, { cwd: repoDir, env, timeout: 30_000 })
+        const urlMatch = ghRes.stdout.match(/https?:\/\/\S+/)
+        if (urlMatch) mrUrl = urlMatch[0]
+      } catch {
+        // Fall through to prefilled web PR link below
+      }
     }
 
     if (!mrUrl) {
@@ -447,6 +471,35 @@ export async function pushAndOpenMr(params: {
   } catch (err) {
     return { status: 'failed', error: err instanceof Error ? err.message : String(err) }
   }
+}
+
+export async function fetchRegistryRepo(params: {
+  repoUrl: string
+  baseBranch: string
+  matchedGitTool?: MatchedGitToolInfo
+  cacheRootDir?: string
+}): Promise<string> {
+  const cacheRoot = params.cacheRootDir ?? join(homedir(), '.agent-toolbox', 'registry-cache')
+  mkdirSync(cacheRoot, { recursive: true })
+  const repoDir = join(cacheRoot, createHash('sha256').update(params.repoUrl).digest('hex').slice(0, 12))
+  const env = params.matchedGitTool
+    ? buildGitEnv(params.matchedGitTool)
+    : { PATH: process.env.PATH, HOME: process.env.HOME, GIT_TERMINAL_PROMPT: '0' }
+
+  if (!existsSync(join(repoDir, '.git'))) {
+    await execFileAsync('git', ['clone', '--depth', '1', '--branch', params.baseBranch, params.repoUrl, repoDir], {
+      env,
+      timeout: 60_000,
+    })
+  } else {
+    await execFileAsync('git', ['fetch', 'origin', params.baseBranch], { cwd: repoDir, env, timeout: 60_000 })
+    await execFileAsync('git', ['checkout', '-B', params.baseBranch, `origin/${params.baseBranch}`], {
+      cwd: repoDir,
+      env,
+      timeout: 60_000,
+    })
+  }
+  return repoDir
 }
 
 /**

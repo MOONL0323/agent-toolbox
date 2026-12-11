@@ -108,12 +108,30 @@ export async function runInMethodSandbox(ctx: SandboxExecutionContext): Promise<
     return { status: res.status, ok: res.ok, data }
   }
 
-  // Minimal allowlisted env for child CLI processes: NEVER leak unrelated host secrets!
+  // Minimal allowlisted env for child CLI processes: preserve safe runtime/XDG/proxy vars, NEVER leak unrelated secrets!
   const buildMinimalEnv = (): NodeJS.ProcessEnv => {
-    const allowed: NodeJS.ProcessEnv = {
-      PATH: process.env.PATH,
-      HOME: process.env.HOME,
-      LANG: process.env.LANG,
+    const safeRuntimeKeys = [
+      'PATH',
+      'HOME',
+      'USER',
+      'LOGNAME',
+      'LANG',
+      'LC_ALL',
+      'TERM',
+      'TMPDIR',
+      'XDG_CONFIG_HOME',
+      'XDG_CACHE_HOME',
+      'XDG_DATA_HOME',
+      'HTTP_PROXY',
+      'HTTPS_PROXY',
+      'NO_PROXY',
+      'http_proxy',
+      'https_proxy',
+      'no_proxy',
+    ]
+    const allowed: NodeJS.ProcessEnv = {}
+    for (const k of safeRuntimeKeys) {
+      if (process.env[k] !== undefined) allowed[k] = process.env[k]
     }
     for (const envName of ctx.instance.requires?.env ?? []) {
       if (process.env[envName] !== undefined) allowed[envName] = process.env[envName]
@@ -135,7 +153,7 @@ export async function runInMethodSandbox(ctx: SandboxExecutionContext): Promise<
     if (redline) throw new Error(redline)
     log(`[core.exec] ${cmdLine}`)
     return new Promise<{ exitCode: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-      const child = spawn(command, cmdArgs, { cwd, shell: false, env: buildMinimalEnv() })
+      const child = spawn(command, cmdArgs, { cwd, shell: false, env: buildMinimalEnv(), stdio: ['ignore', 'pipe', 'pipe'] })
       let stdout = ''
       let stderr = ''
       const timer = setTimeout(() => {

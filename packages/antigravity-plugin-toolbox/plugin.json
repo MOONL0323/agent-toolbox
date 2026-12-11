@@ -1,7 +1,17 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agent-toolbox",
+  "displayName": "Agent Toolbox",
+  "description": "Universal, self-evolving AI Agent Toolbox with tier priority routing, 3-mode workflow guardrails (/toolbox-workflow), tool-pack incubator (/toolbox-build), and Git MR experience sharing (/toolbox-share).",
   "version": "0.2.0",
-  "description": "Universal, self-evolving AI Agent Toolbox & Live Execution Control Plane (with /toolbox-build, /toolbox-workflow & /toolbox-share System Tools).",
+  "suggestedPrompts": [
+    "Use toolbox_discover to list my available tools by tier priority",
+    "Run /toolbox-workflow to activate a strict chain or scoped toolset",
+    "Run /toolbox-build to wrap an API or CLI into a reusable tool pack",
+    "Run /toolbox-share to match a Git tool and create a Draft MR for my mature tools"
+  ],
+  "license": "MIT",
+  "repository": "https://github.com/MOONL0323/agent-toolbox",
   "mcp": "./mcp_config.json",
   "skills": [
     "./skills/toolbox-orchestrator/SKILL.md",

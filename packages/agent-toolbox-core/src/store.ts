@@ -164,6 +164,7 @@ export class ToolboxStore {
         workflows,
         activeGlobalWorkflowId: parsed.activeGlobalWorkflowId ?? null,
         sessionWorkflows: parsed.sessionWorkflows && typeof parsed.sessionWorkflows === 'object' ? parsed.sessionWorkflows : {},
+        approvalDecisions: parsed.approvalDecisions && typeof parsed.approvalDecisions === 'object' ? parsed.approvalDecisions : {},
         sharePolicy,
         shareTargets,
         shareRecords: Array.isArray(parsed.shareRecords) ? parsed.shareRecords.slice(0, 100) : [],

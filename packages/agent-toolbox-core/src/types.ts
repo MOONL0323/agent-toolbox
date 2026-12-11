@@ -476,6 +476,8 @@ export interface PersistedToolboxState {
   workflows: ToolboxWorkflow[]
   activeGlobalWorkflowId?: string | null
   sessionWorkflows: Record<string, ActiveWorkflowSessionState>
+  /** Cross-process approval decisions written by Web UI / DSH and consumed by waiting MCP/agent processes. */
+  approvalDecisions?: Record<string, ApprovalDecision>
   sharePolicy: SharePolicy
   shareTargets: ShareTargetConfig[]
   shareRecords: ShareRecord[]

@@ -98,6 +98,10 @@ export function ToolDetailPage({
   const [editDescDraft, setEditDescDraft] = useState('')
   const [savingMethod, setSavingMethod] = useState(false)
   const [shareModal, setShareModal] = useState<{ open: boolean; methodNames?: string[] }>({ open: false })
+  const [testRunModal, setTestRunModal] = useState<{ open: boolean; method?: ToolMethod; values: Record<string, string> }>({
+    open: false,
+    values: {},
+  })
   const [ruleModalOpen, setRuleModalOpen] = useState(false)
 
   const policy: PromotionPolicy = useMemo(
@@ -466,7 +470,19 @@ export function ToolDetailPage({
               type="button"
               className="atb-btn atb-btn-primary"
               disabled={!instance.enabled}
-              onClick={() => handleRunMethod(officialMethods[0])}
+              onClick={() => {
+                const target = officialMethods[0]
+                const fields = target?.inputFields?.length ? target.inputFields : template?.inputFields ?? []
+                if (fields.length > 0) {
+                  const initVals: Record<string, string> = {}
+                  for (const f of fields) {
+                    initVals[f.key] = f.defaultValue !== undefined ? String(f.defaultValue) : ''
+                  }
+                  setTestRunModal({ open: true, method: target, values: initVals })
+                } else {
+                  void handleRunMethod(target)
+                }
+              }}
             >
               发起试跑
             </button>
@@ -1105,6 +1121,110 @@ export function ToolDetailPage({
           initialMethodNames={shareModal.methodNames}
           onClose={() => setShareModal({ open: false })}
         />
+      ) : null}
+
+      {testRunModal.open ? (
+        <div className="atb-modal-backdrop" onClick={() => setTestRunModal({ open: false, values: {} })}>
+          <div className="atb-modal" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
+            <div className="atb-modal-head">
+              <h2 className="atb-modal-title">
+                发起试跑：{instance.name}
+                {testRunModal.method ? `.${testRunModal.method.name}` : ''}
+              </h2>
+              <button
+                type="button"
+                className="atb-btn atb-btn-sm atb-btn-ghost"
+                onClick={() => setTestRunModal({ open: false, values: {} })}
+              >
+                关闭
+              </button>
+            </div>
+            <div className="atb-modal-body">
+              {officialMethods.length > 1 ? (
+                <div className="atb-field">
+                  <label className="atb-label">选择要试跑的方法</label>
+                  <select
+                    className="atb-select"
+                    value={testRunModal.method?.name ?? ''}
+                    onChange={(e) => {
+                      const next = officialMethods.find((m) => m.name === e.target.value)
+                      const nextVals: Record<string, string> = {}
+                      for (const f of next?.inputFields ?? []) {
+                        nextVals[f.key] = f.defaultValue !== undefined ? String(f.defaultValue) : ''
+                      }
+                      setTestRunModal({ open: true, method: next, values: nextVals })
+                    }}
+                  >
+                    {officialMethods.map((m) => (
+                      <option key={m.id} value={m.name}>
+                        {m.name} — {m.description}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              {(testRunModal.method?.inputFields?.length ? testRunModal.method.inputFields : template?.inputFields ?? []).map(
+                (f) => (
+                  <div key={f.key} className="atb-field">
+                    <label className="atb-label">
+                      {f.label} ({f.key}){f.required ? ' *' : ''}
+                    </label>
+                    <input
+                      className="atb-input"
+                      placeholder={f.placeholder || ''}
+                      value={testRunModal.values[f.key] ?? ''}
+                      onChange={(e) =>
+                        setTestRunModal((prev) => ({
+                          ...prev,
+                          values: { ...prev.values, [f.key]: e.target.value },
+                        }))
+                      }
+                    />
+                  </div>
+                ),
+              )}
+            </div>
+            <div className="atb-modal-foot">
+              <button type="button" className="atb-btn" onClick={() => setTestRunModal({ open: false, values: {} })}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="atb-btn atb-btn-primary"
+                onClick={async () => {
+                  const fields = testRunModal.method?.inputFields?.length
+                    ? testRunModal.method.inputFields
+                    : template?.inputFields ?? []
+                  const parsedArgs: Record<string, unknown> = {}
+                  for (const f of fields) {
+                    const raw = testRunModal.values[f.key] ?? ''
+                    if (raw === '' && !f.required) continue
+                    if (f.type === 'number') parsedArgs[f.key] = Number(raw)
+                    else if (f.type === 'boolean') parsedArgs[f.key] = raw === 'true'
+                    else parsedArgs[f.key] = raw
+                  }
+                  const target = testRunModal.method
+                  setTestRunModal({ open: false, values: {} })
+                  setLaunchError(null)
+                  try {
+                    const run = await api.invoke({
+                      instanceId: instance.id,
+                      methodName: target?.name,
+                      args: parsedArgs,
+                      attribution: { agentClient: 'manual', taskTitle: `手动试跑 ${target?.name ?? instance.name}` },
+                    })
+                    setSectionTab('agents')
+                    onSelectRun(run.runId)
+                  } catch (err) {
+                    setLaunchError(err instanceof Error ? err.message : String(err))
+                  }
+                }}
+              >
+                执行试跑
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {/* Configurable Promotion Rule Modal */}
