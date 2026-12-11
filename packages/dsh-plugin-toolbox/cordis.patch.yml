@@ -1,0 +1,6 @@
+- insert:
+    - id: agent-toolbox
+      name: dsh-plugin-toolbox
+      config:
+        storagePath: ''
+        enableHostRestriction: true

@@ -1,0 +1,32 @@
+{
+  "name": "antigravity-plugin-toolbox",
+  "description": "Install-and-go Antigravity Plugin (MCP stdio bridge + SKILL.md + standalone visual Control Plane) sharing ~/.agent-toolbox/state.json with DSH.",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./lib/mcp-server.js",
+  "bin": {
+    "agent-toolbox-mcp": "./lib/mcp-server.js",
+    "agent-toolbox-ui": "./lib/web-server.js"
+  },
+  "files": [
+    "lib",
+    "plugin.json",
+    "mcp_config.json",
+    "skills"
+  ],
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "scripts": {
+    "build": "node ./scripts/bundle.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test ./test/mcp-server.test.ts",
+    "ui": "node ./lib/web-server.js",
+    "prepare": "pnpm run build"
+  },
+  "devDependencies": {
+    "@agent-toolbox/core": "workspace:*",
+    "@agent-toolbox/ui": "workspace:*"
+  },
+  "license": "MIT"
+}

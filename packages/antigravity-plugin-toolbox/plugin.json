@@ -1,0 +1,12 @@
+{
+  "name": "agent-toolbox",
+  "version": "0.2.0",
+  "description": "Universal, self-evolving AI Agent Toolbox & Live Execution Control Plane (with /toolbox-build, /toolbox-workflow & /toolbox-share System Tools).",
+  "mcp": "./mcp_config.json",
+  "skills": [
+    "./skills/toolbox-orchestrator/SKILL.md",
+    "./skills/toolbox-build/SKILL.md",
+    "./skills/toolbox-workflow/SKILL.md",
+    "./skills/toolbox-share/SKILL.md"
+  ]
+}

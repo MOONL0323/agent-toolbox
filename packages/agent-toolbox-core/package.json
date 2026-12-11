@@ -1,0 +1,28 @@
+{
+  "name": "@agent-toolbox/core",
+  "description": "Agent-agnostic extensible toolbox meta-framework: templates, resource registry, generic drivers, HITL guardrails, and live telemetry.",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    }
+  },
+  "files": [
+    "lib",
+    "src"
+  ],
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test ./test/engine.test.ts",
+    "prepare": "pnpm run build"
+  },
+  "license": "MIT"
+}

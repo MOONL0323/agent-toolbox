@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "agent-toolbox": {
+      "command": "node",
+      "args": [
+        "./lib/mcp-server.js"
+      ],
+      "env": {
+        "AGENT_TOOLBOX_CLIENT": "antigravity"
+      }
+    }
+  }
+}

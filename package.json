@@ -1,0 +1,28 @@
+{
+  "name": "agent-toolbox",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Universal, self-evolving AI Agent Toolbox meta-framework with tier priority routing, 3-mode workflow guardrails, and Git MR experience sharing.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20.18.0"
+  },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "pack:dsh": "pnpm --filter dsh-plugin-toolbox pack --pack-destination ./dist",
+    "ui": "pnpm --filter antigravity-plugin-toolbox run ui",
+    "secret-scan": "bash ./scripts/secret-scan.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "esbuild": "^0.28.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.8.3"
+  }
+}
